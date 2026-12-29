@@ -1,0 +1,88 @@
+# Qt 6 build for OS/2 and ArcaOS (needs gcc-c++, make and qt6-qtbase-devel).
+# A plain Makefile: qmake and CMake cannot parse the include paths of this GCC.
+SHELL = /@unixroot/usr/bin/sh
+export SHELL
+QT = /@unixroot/usr/lib/qt6
+CXXFLAGS = $(SVGINC) -std=c++17 -O2 -Zomf -march=i686 -mstackrealign -DQT_NO_IPV6 -DQT_NO_DEBUG \
+           -I. -Isrc -I$(QT)/include -I$(QT)/include/QtSvg -I$(QT)/include/QtWidgets -I$(QT)/include/QtGui -I$(QT)/include/QtCore \
+           -DQT_NO_KEYWORDS -DVERSIONSTR=\"1.3.7\" -DCUTEMAZE_DATADIR=\".\"
+LDFLAGS = -Zomf -Zstack 0x2000 -Zhigh-mem -Zlinker "DISABLE 1121" -Zlinker /PM:PM -Zno-fork
+LIBS = $(SVGLIB) -L$(QT)/lib -lQt6Svg_dll -lQt6Widgets_dll -lQt6Gui_dll -lQt6Core_dll -lpthread -lcx $(EXTRA_LIBS)
+OBJS = board.obj cell.obj locale_dialog.obj main.obj maze.obj new_game_dialog.obj path.obj scores_dialog.obj settings.obj solver.obj theme.obj window.obj moc_board.obj moc_locale_dialog.obj moc_new_game_dialog.obj moc_scores_dialog.obj moc_settings.obj moc_window.obj qrc_icons.obj qrc_theme.obj qrc_preview.obj qrc_icon.obj
+
+all: cutemaze.exe translations-qm
+
+cutemaze.exe: $(OBJS)
+	g++ $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+
+translations-qm:
+	@for f in translations/*.ts; do $(QT)/bin/lrelease.exe -silent $$f -qm $${f%.ts}.qm; done
+
+%.obj: %.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+board.obj: src/board.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+cell.obj: src/cell.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+locale_dialog.obj: src/locale_dialog.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+main.obj: src/main.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+maze.obj: src/maze.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+new_game_dialog.obj: src/new_game_dialog.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+path.obj: src/path.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+scores_dialog.obj: src/scores_dialog.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+settings.obj: src/settings.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+solver.obj: src/solver.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+theme.obj: src/theme.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+window.obj: src/window.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+moc_board.cpp: src/board.h
+	$(QT)/bin/moc.exe $< -o $@
+
+moc_locale_dialog.cpp: src/locale_dialog.h
+	$(QT)/bin/moc.exe $< -o $@
+
+moc_new_game_dialog.cpp: src/new_game_dialog.h
+	$(QT)/bin/moc.exe $< -o $@
+
+moc_scores_dialog.cpp: src/scores_dialog.h
+	$(QT)/bin/moc.exe $< -o $@
+
+moc_settings.cpp: src/settings.h
+	$(QT)/bin/moc.exe $< -o $@
+
+moc_window.cpp: src/window.h
+	$(QT)/bin/moc.exe $< -o $@
+
+qrc_icons.cpp: icons/icons.qrc
+	$(QT)/bin/rcc.exe -name icons $< -o $@
+
+qrc_theme.cpp: themes/theme.qrc
+	$(QT)/bin/rcc.exe -name theme $< -o $@
+
+qrc_preview.cpp: preview/preview.qrc
+	$(QT)/bin/rcc.exe -name preview $< -o $@
+
+qrc_icon.cpp: icons/icon.qrc
+	$(QT)/bin/rcc.exe -name icon $< -o $@
